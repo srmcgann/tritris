@@ -3,6 +3,7 @@
   ✔ border / dashboard
   ✔ score
   ✔ speed increase / levels
+  * tetris / quad bonus
   * pause / unpause
   * fast level-intro animation with level number (@ respawn)
   * death screen / reset funcion
@@ -722,7 +723,7 @@
                 }
               break
               case 32: // space
-                if(!alive && deathAlpha > .7){
+                if(!alive && deathAlpha > .5){
                   Init(true)
                   keys[32] = false
                 }else{
@@ -734,7 +735,7 @@
                       }
                       CheckRows()
                       SpawnPiece(Rn() * 7 | 0)
-                      keyTimers[key] = t + keyTimerInterval * 2
+                      keyTimers[key] = t + keyTimerInterval * 1
                     }
                   }
                 }
@@ -795,6 +796,7 @@
 
       var shapes = []
       var pieces = []
+      var sparks = []
       var samples = []
       var dropPiece
       var centers = []
@@ -1168,7 +1170,7 @@
      })
       
       
-      var iFc = 100
+      var iFc = 500
       var baseFlash
       var pointArray = Array(iFc).fill().map((v, i) => {
         return [0,0,0]
@@ -1271,9 +1273,10 @@
       const SetScore = score => {
         var el = document.querySelector('#scoreContainer')
         el.innerHTML = score
+        var olev = level
         level = score / 100 | 0
         var env = level%10
-        SetEnvironment(env)
+        if(olev != level) SetEnvironment(env)
 
         el = document.querySelector('#levelContainer')
         el.innerHTML = initLevel + level + 1
@@ -1282,6 +1285,11 @@
       var flashes = []
       const SpawnFlash = (x, y, z, life=1, redRate=1) => {
         flashes.push({ x, y, z, life, redRate })
+      }
+     
+      var sparks = []
+      const SpawnSparks = (x, y, z, life=1, redRate=1) => {
+        sparks.push({ x, y, z, life, redRate })
       }
      
       const SpawnSamplePiece = (id, x=0,y=0,z=0) => {
