@@ -1,8 +1,10 @@
 <!--
   to-do
-  * border / dashboard
-  * score
-  * speed increase / levels
+  ✔ border / dashboard
+  ✔ score
+  ✔ speed increase / levels
+  * pause / unpause
+  * fast level-intro animation with level number (@ respawn)
   * death screen / reset funcion
   * preview piece(s)
   * powerups / inconveniences (random?)
@@ -145,7 +147,13 @@
         Coordinates.Overlay.height = renderer.c.height
         Coordinates.Overlay.c.width = renderer.c.width
         Coordinates.Overlay.c.height = renderer.c.height
+        w   = c.width
+        h   = c.height
       }
+      
+      var deathScreen = new Image()
+      var url = 'https://srmcgann.github.io/tritris/deathScreen.jpg'
+      deathScreen.src = url
       
       var refTexture = 'https://srmcgann.github.io/skyboxes/HDRI/28.jpg'
       var orefTexture = refTexture
@@ -163,12 +171,27 @@
       
       var x, y, z, p, q, d
       var showDropLocation = true
+      var alive, deathAlpha
       
       var score, level, initLevel
-      const Init = () => {
-        score = 0
+      const Init = (reset = false) => {
         initLevel = 0
-        level = 1
+        alive = true
+        deathAlpha = 0
+        if(reset){
+          ReleasePiece(pieces[0])
+          ReleaseCenter(centers[0])
+          var toDel = []
+          samples.forEach((v, i) => { toDel.push(i) })
+          ReleaseSample(toDel)
+          toDel = []
+          sampleCenters.forEach((v, i) => { toDel.push(i) })
+          ReleaseSampleCenter(toDel)
+          SpawnPiece(Rn() * 7 | 0)
+        }else{
+          score = 0
+          level = 1
+        }
       }
       Init()
       
@@ -236,6 +259,7 @@
       var backgroundShader = await Coordinates.BasicShader(renderer, shaderOptions)
       
       const GetPieceCoords = pc => {
+        if(typeof pc == 'undefined') return
         var a = []
         var b = []
         var x, y, z
@@ -320,10 +344,9 @@
       }
       
       
-      
       const Test = dir => {
+        if(!alive) return
         var clear = true
-
         switch(dir){
           case 'left':
             var pc = centers[centers.length-1]
@@ -699,15 +722,20 @@
                 }
               break
               case 32: // space
-                if(Math.abs(boardTheta) < .001){
-                  if(keyTimers[key] < t){
-                    while(Test('down')){
-                      pieces[pieces.length-1].oy -= 2
-                      centers[centers.length-1].oy -= 2
+                if(!alive && deathAlpha > .7){
+                  Init(true)
+                  keys[32] = false
+                }else{
+                  if(Math.abs(boardTheta) < .001){
+                    if(keyTimers[key] < t){
+                      while(Test('down')){
+                        pieces[pieces.length-1].oy -= 2
+                        centers[centers.length-1].oy -= 2
+                      }
+                      CheckRows()
+                      SpawnPiece(Rn() * 7 | 0)
+                      keyTimers[key] = t + keyTimerInterval * 2
                     }
-                    CheckRows()
-                    SpawnPiece(Rn() * 7 | 0)
-                    keyTimers[key] = t + keyTimerInterval * 2
                   }
                 }
               break
@@ -1158,8 +1186,8 @@
           shapes.push(res)
         })
       })
-     
-     
+
+
       var baseSpriteVerts
       var geoOptions = {
         shapeType: 'rect',
@@ -1183,6 +1211,7 @@
       })
 
       const CheckRows = () => {
+        if(!alive) return
         var ar = GetPieceCoords(centers[centers.length-1])
         ar.map(v=>{
           SpawnSamplePiece(pieces[pieces.length-1].subShape.id,v[0]*2,v[1]*2-6,0)
@@ -1306,6 +1335,7 @@
       }
 
       const ReleasePiece = piece => {
+        if(typeof piece == 'undefined') return
         var shape = shapes.filter(v=>v.name=='pieces')[0]
         piece.subShape.x = 1e5
         piece.subShape.y = -1e5
@@ -1342,6 +1372,7 @@
       }
       
       const ReleaseCenter = center => {
+        if(typeof center == 'undefined') return
         var shape = shapes.filter(v=>v.name=='centers')[0]
         center.subShape.x = 1e5
         center.subShape.y = -1e5
@@ -1379,57 +1410,66 @@
       }
       
       const SpawnPiece = (id, x=0,y=0,z=0) => {
-        // centers
-        var subShape = centersBank.filter((pc, idx) => {
-          return pc.id == id && pc.x == 1e5
+      
+        sampleCenters.map(sc=>{
+          var ar = GetPieceCoords(sc)
+          if(ar[0]!=1e5 && sc.oy >=6) alive = false
         })
-        if(subShape.length){
-          subShape[0].baseVertices = structuredClone(baseCenterVerts)
-          subShape[0].x = 0
-          subShape[0].y = 0
-          subShape[0].z = 0
-          centers.push({
-            subShape: subShape[0],
-            x: -1e5+1,
-            y: 1e5,
-            z: subShape[0].z -.2,
-            ox: -1 + x,
-            oy: 6.25 + y,
-            oz: 0 + z,
-            ix: -1 + x,
-            iy: 6.25 + y,
-            iz: 0 + z,
-            worldTheta: 0,
+        
+        if(alive){
+      
+          // centers
+          var subShape = centersBank.filter((pc, idx) => {
+            return pc.id == id && pc.x == 1e5
           })
-        }else{
-          console.log('no piece generated!')
-        }
+          if(subShape.length){
+            subShape[0].baseVertices = structuredClone(baseCenterVerts)
+            subShape[0].x = 0
+            subShape[0].y = 0
+            subShape[0].z = 0
+            centers.push({
+              subShape: subShape[0],
+              x: -1e5+1,
+              y: 1e5,
+              z: subShape[0].z -.2,
+              ox: -1 + x,
+              oy: 6.25 + y,
+              oz: 0 + z,
+              ix: -1 + x,
+              iy: 6.25 + y,
+              iz: 0 + z,
+              worldTheta: 0,
+            })
+          }else{
+            console.log('no piece generated!')
+          }
 
-        // pieces
-        var subShape = pieceBank.filter((pc, idx) => {
-          return pc.id == id && pc.x == 1e5
-        })
-        if(subShape.length){
-          var s = shapes.filter(v=>v.name=='pieces')[0]
-          s.vertices = structuredClone(baseShapeVerts)
-          subShape[0].baseVertices = structuredClone(baseShapeVerts)
-          subShape[0].x = 0
-          subShape[0].z = pieceBank[subShape[0].id].z
-          pieces.push({
-            subShape: subShape[0],
-            x: -1e5+1,
-            y: 1e5,
-            z: subShape[0].z -.2,
-            ox: -1 + x,
-            oy: 6.25 + y,
-            oz: 0 + z,
-            ix: -1 + x,
-            iy: 6.25 + y,
-            iz: 0 + z,
-            worldTheta: 0,
+          // pieces
+          var subShape = pieceBank.filter((pc, idx) => {
+            return pc.id == id && pc.x == 1e5
           })
+          if(subShape.length){
+            var s = shapes.filter(v=>v.name=='pieces')[0]
+            s.vertices = structuredClone(baseShapeVerts)
+            subShape[0].baseVertices = structuredClone(baseShapeVerts)
+            subShape[0].x = 0
+            subShape[0].z = pieceBank[subShape[0].id].z
+            pieces.push({
+              subShape: subShape[0],
+              x: -1e5+1,
+              y: 1e5,
+              z: subShape[0].z -.2,
+              ox: -1 + x,
+              oy: 6.25 + y,
+              oz: 0 + z,
+              ix: -1 + x,
+              iy: 6.25 + y,
+              iz: 0 + z,
+              worldTheta: 0,
+            })
+          }
+          SpawnFlash(-1, -2, 0, 2, 2)
         }
-        SpawnFlash(-1, -2, 0, 2, 2)
       }
       
       if(0) Coordinates.LoadFPSControls(renderer, {
@@ -1452,7 +1492,7 @@
         //renderer.yaw = S(t/2)/32
         //renderer.pitch = C(t/2)/32
         
-        if(!((t*60|0)%((150/(1+(initLevel+level)/14))/(1+level/4)|0))){
+        if(alive && !((t*60|0)%((150/(1+(initLevel+level)/14))/(1+level/4)|0))){
           if(Math.abs(boardTheta) < .001){
             if(Test('down')){
               pieces[pieces.length-1].oy -= 2
@@ -1537,7 +1577,7 @@
               //shape.disableDepthTest = true
               renderer.Draw(shape)
               
-              if(showDropLocation){
+              if(showDropLocation && centers.length){
                 var pc = centers[centers.length - 1]
                 var tyc = pc.oy
                 while(Test('down')) pc.oy -= 2
@@ -1663,6 +1703,15 @@
             break
           }
         })
+        
+        if(!alive){
+          ctx.globalAlpha = deathAlpha
+          deathAlpha += .01
+          deathAlpha = Math.min(1, deathAlpha)
+          ctx.drawImage(deathScreen, w/2-deathScreen.width/2,
+                        h/2-deathScreen.height/2,
+                        deathScreen.width, deathScreen.height)
+        }
       }
       
     </script>
