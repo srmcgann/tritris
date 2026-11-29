@@ -156,7 +156,7 @@
       var url = 'https://srmcgann.github.io/tritris/deathScreen.jpg'
       deathScreen.src = url
       
-      var refTexture = 'https://srmcgann.github.io/skyboxes/HDRI/28.jpg'
+      var refTexture = 'https://srmcgann.github.io/Coordinates/resources/volcanoes.jpg'
       var orefTexture = refTexture
 
       var playbackSpeed = .75
@@ -245,13 +245,13 @@
           map: refTexture,
           playbackSpeed,
           theta: 0,
-          value: 1.5
+          value: .75
         } },
       ]
       var boardShader = await Coordinates.BasicShader(renderer, shaderOptions)
 
       var shaderOptions = [
-        {lighting: {type: 'ambientLight', value: 1.25}},
+        {lighting: {type: 'ambientLight', value: .5}},
         { uniform: {
           type: 'phong',
           value: 0
@@ -569,25 +569,25 @@
       const SetEnvironment = env => {
         switch(env){
           case 0:
-            SetRefTexture(orefTexture, 1.25)
+            SetRefTexture(orefTexture, .5)
           break;
           case 1:
-            SetRefTexture('https://skyboxes2.verymad.net/images/nebugrid.jpg', 1)
+            SetRefTexture('https://srmcgann.github.io/Coordinates/resources/rd2_po2.png', 1)
           break;
           case 2:
             SetRefTexture('https://skyboxes2.verymad.net/images/quickgrid.png', .5)
           break;
           case 3:
-            SetRefTexture('https://skyboxes2.verymad.net/images/pinkCluds2.jpg', 1)
+            SetRefTexture('https://skyboxes2.verymad.net/images/27.jpg', 1)
           break;
           case 4:
             SetRefTexture('https://skyboxes2.verymad.net/images/alices.jpg', 1)
           break;
           case 5:
-            SetRefTexture('https://srmcgann.github.io/skyboxes2/HDRI/1.jpg', 1)
+            SetRefTexture('https://srmcgann.github.io/skyboxes4/HDRI/brutalism2_maze.jpg', 1)
           break;
           case 6:
-            SetRefTexture('https://srmcgann.github.io/skyboxes/HDRI/9.jpg', 1)
+            SetRefTexture('https://skyboxes2.verymad.net/images/ultraclouds4.jpg', 1)
           break;
           case 7:
             SetRefTexture('https://srmcgann.github.io/Coordinates/resources/earth.jpg', 1)
@@ -1170,7 +1170,7 @@
      })
       
       
-      var iFc = 500
+      var iFc = 100
       var baseFlash
       var pointArray = Array(iFc).fill().map((v, i) => {
         return [0,0,0]
@@ -1184,6 +1184,25 @@
       }
       await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
         baseFlash = structuredClone(geometry.vertices)
+        Coordinates.ShapeFromArray(geometry, pointArray).then(res =>{
+          shapes.push(res)
+        })
+      })
+
+      var iSparkc = 1e3
+      var baseSpark
+      var pointArray = Array(iSparkc).fill().map((v, i) => {
+        return [0,0,0]
+      })
+      var geoOptions = {
+        shapeType: 'sprite',
+        name: 'sparks',
+        map: 'https://srmcgann.github.io/Coordinates/resources/stars/star.png',
+        size: 30,
+        colorMix: 0,
+      }
+      await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
+        baseSpark = structuredClone(geometry.vertices)
         Coordinates.ShapeFromArray(geometry, pointArray).then(res =>{
           shapes.push(res)
         })
@@ -1246,7 +1265,7 @@
               x = S(p) * d
               z = C(p) * d
               SpawnFlash(x, y, z, .15, .066)
-              toDel.push(q[2])
+              toDel.push({idx: q[2], x, y, z})
             })
             samples.map(v => {
               var l = GetPieceCoords(v)
@@ -1263,10 +1282,15 @@
           }
         }
         if(toDel.length){
-          ReleaseSampleCenter(toDel)
-          ReleaseSample(toDel)
+          ReleaseSampleCenter(toDel.map(v=>v.idx))
+          ReleaseSample(toDel.map(v=>v.idx))
           score += toDel.length
           SetScore(score)
+          if(toDel.length == 40){
+            toDel.map(v=> {
+              SpawnSparks(v.x,v.y,v.z, .075, .01)
+            })
+          }
         }
       }
       
@@ -1288,8 +1312,15 @@
       }
      
       var sparks = []
+      var iSparkv = .02
       const SpawnSparks = (x, y, z, life=1, redRate=1) => {
-        sparks.push({ x, y, z, life, redRate })
+        for(var m = 20; m--;){
+          var v = (.1+Rn()**2*.9)*iSparkv
+          var vx = S(p=Math.PI*2*Rn())*S(q=Rn()<.5?Math.PI/2*Rn()**.5:Math.PI-Math.PI/2*Rn()**.5) * v
+          var vy = C(q) * v / 16
+          var vz = C(p) * S(q) * v
+          sparks.push({ x, y, z, vx, vy, vz, life, redRate })
+        }
       }
      
       const SpawnSamplePiece = (id, x=0,y=0,z=0) => {
@@ -1497,6 +1528,11 @@
       window.Draw = () => {
         var t = renderer.frameCount / 60
         
+        
+        //if(!((t*60|0)%60)){
+        //  SpawnSparks(20,-20, 0 , 1, .25)
+        //}
+        
         //renderer.yaw = S(t/2)/32
         //renderer.pitch = C(t/2)/32
         
@@ -1652,6 +1688,37 @@
                     shape.vertices[idx+2] = z + flashes[sIdx].z
                   }
                   flashes[sIdx].life -= .1 * flashes[sIdx].redRate
+                }else{
+                  for(var i = 0; i < shape.stride; i +=3){
+                    var idx = sIdx * shape.stride + i
+                    shape.vstate[idx+0] = 1e5
+                    shape.vstate[idx+1] = 1e5
+                    shape.vstate[idx+2] = 0
+                    shape.vertices[idx+0] = 1e5
+                    shape.vertices[idx+1] = 1e5
+                    shape.vertices[idx+2] = 0
+                  }
+                }
+              })
+              renderer.Draw(shape)
+            break
+            case 'sparks':
+              sparks = sparks.filter(v=>v.life>0)
+              shape.shapeData.map((subShape, sIdx) => {
+                if(sIdx < sparks.length){
+                  for(var i = 0; i < shape.stride; i +=3){
+                    var idx = sIdx * shape.stride + i
+                    x = baseFlash[i + 0] * sparks[sIdx].life
+                    y = baseFlash[i + 1] * sparks[sIdx].life+8
+                    z = baseFlash[i + 2] * sparks[sIdx].life
+                    shape.vstate[idx+0] = x + (sparks[sIdx].x += sparks[sIdx].vx)
+                    shape.vstate[idx+1] = y + (sparks[sIdx].y += sparks[sIdx].vy)
+                    shape.vstate[idx+2] = z + (sparks[sIdx].z += sparks[sIdx].vz)
+                    shape.vertices[idx+0] = x + sparks[sIdx].x
+                    shape.vertices[idx+1] = y + sparks[sIdx].y
+                    shape.vertices[idx+2] = z + sparks[sIdx].z
+                  }
+                  sparks[sIdx].life -= .1 * sparks[sIdx].redRate
                 }else{
                   for(var i = 0; i < shape.stride; i +=3){
                     var idx = sIdx * shape.stride + i
