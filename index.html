@@ -14,7 +14,7 @@
 <!DOCTYPE html>
 <html>
   <head>
-    <link rel="icon" type="image/png" href="board_grey.png">
+    <link rel="icon" type="image/png" href="favicon.png">
     <title>TRITRIS [work in progress]</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -59,6 +59,56 @@
       #rightBar{
         left: calc(100vw - 30px);
         border-right: 1px solid #f008;
+      }
+      .closeButton{
+        background: #411!important;
+        color: #f88;
+        margin: 32px;
+      }
+      .pauseButton{
+        margin-left: 32px;
+      }
+      .modal{
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        z-index: 10;
+        background: #000c;
+        display: none;
+        overflow: hidden;
+      }
+      .modalMain{
+        padding: 20px;
+        text-align: center;
+        color: #ff08;
+        width: 500px;
+        height: 250px;
+        border-radius: 2px;
+        background: #f804;
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        box-shadow: 0 0 100px 150px #f804;
+      }
+      .button:focus{
+        outline: none;
+      }
+      .button{
+        border: none;
+        min-width: 132px;
+        font-family: Play;
+        font-size: 16px;
+        background: #286;
+        color: #fff;
+        padding-left: 10px;
+        padding-right: 10px;
+        cursor: pointer;
+        border-radius: 4px;
+        text-shadow: 1px 1px 3px #000;
+        border: 1px solid #fff5;
       }
       #leftBar, #rightBar{
         border-top: 1px solid #f008;
@@ -120,6 +170,11 @@
     </div>
     <div id="leftBar"></div>
     <div id="rightBar"></div>
+    <div class="modal">
+      <div class="modalMain">
+        <!-- <button class="button closeButton" id="closeButton">close</button> -->
+      </div>
+    </div>
     <div id="footer">
       <span class="dataField glow2">
         score <div id="scoreContainer">-</div>
@@ -127,6 +182,13 @@
       <span class="dataField glow2">
         level <div id="levelContainer">-</div>
       </span>
+      <button
+        id="pauseButton"
+        class="button pauseButton"
+        onclick="window.TogglePause()"
+      >
+        pause [ESC]
+      </button>
     </div>
     <script type="module">
       import * as Coordinates from
@@ -172,12 +234,13 @@
       
       var x, y, z, p, q, d
       var showDropLocation = true
-      var alive, deathAlpha
+      var alive, deathAlpha, paused
       
       var score, level, initLevel
       const Init = (reset = false) => {
         initLevel = 0
         alive = true
+        paused = false
         deathAlpha = 0
         if(reset){
           ReleasePiece(pieces[0])
@@ -602,6 +665,7 @@
       }
       
       const DoKeys = () =>{
+        if(paused) return
         var t = renderer.frameCount / 60
         keys.map((state, key) => {
           if(state){
@@ -786,6 +850,11 @@
 
       window.onkeydown = e => {
         console.log(e.keyCode)
+        switch(e.keyCode){
+          case 27:
+            window.TogglePause()
+          break
+        }
         keys[e.keyCode] = true
       }
 
@@ -1197,7 +1266,7 @@
       var geoOptions = {
         shapeType: 'sprite',
         name: 'sparks',
-        map: 'https://srmcgann.github.io/Coordinates/resources/stars/star.png',
+        map: 'https://srmcgann.github.io/Coordinates/resources/stars/star4.png',
         size: 30,
         colorMix: 0,
       }
@@ -1448,6 +1517,48 @@
         })
       }
       
+      window.ShowModal = mode => {
+        var el1 = document.querySelectorAll('.modal')[0]
+        var el2 = document.querySelectorAll('.modalMain')[0]
+        var closeButton = document.querySelector('#closeButton')
+        el1.style.display = 'block'
+        switch(mode){
+          case 'pause':
+            var insert = document.createElement('span')
+            insert.id = 'insertHTML'
+            insert.style.fontSize = '2em'
+            insert.innerHTML = '<br><br>paused<br><br>[ESC] toggle<br><br><br>'
+            el2.insertBefore(insert, closeButton)
+          break
+        }
+      }
+      
+      window.CloseModal = () => {
+        var el1 = document.querySelectorAll('.modal')[0]
+        //var el2 = document.querySelectorAll('.modalMain')[0]
+        var el3 = document.querySelector('#insertHTML')
+        el3.remove()
+        el1.style.display = 'none'
+        renderer.c.focus()
+      }
+      
+      var tFrameCount
+      window.TogglePause = () => {
+        paused = !paused
+        var el = document.querySelector('#pauseButton')
+        if(paused){
+          tFrameCount = renderer.frameCount
+          el.style.backgroundColor = '#f80'
+          el.innerHTML = 'unpause [ESC]'
+          window.ShowModal('pause')
+        }else{
+          window.CloseModal()
+          renderer.frameCount = tFrameCount
+          el.style.backgroundColor = '#286'
+          el.innerHTML = 'pause [ESC]'
+        }
+      }
+      
       const SpawnPiece = (id, x=0,y=0,z=0) => {
       
         sampleCenters.map(sc=>{
@@ -1524,19 +1635,18 @@
       
       
       SetScore(score)
-      
+      var t, t_
       window.Draw = () => {
-        var t = renderer.frameCount / 60
+        if(paused){
+          t_ = t
+        }else{
+          t_ = renderer.frameCount / 60
+        }
+        t = t_
         
-        
-        //if(!((t*60|0)%60)){
-        //  SpawnSparks(20,-20, 0 , 1, .25)
-        //}
-        
-        //renderer.yaw = S(t/2)/32
-        //renderer.pitch = C(t/2)/32
-        
-        if(alive && !((t*60|0)%((150/(1+(initLevel+level)/14))/(1+level/4)|0))){
+        if(!paused &&
+           alive &&
+           !((t*60|0)%((150/(1+(initLevel+level)/14))/(1+level/4)|0))){
           if(Math.abs(boardTheta) < .001){
             if(Test('down')){
               pieces[pieces.length-1].oy -= 2
@@ -1554,7 +1664,7 @@
         shapes.forEach(shape => {
           switch(shape.name){
             case 'background':
-              shape.yaw -= C(t/16) / 1e3 - .001
+              if(!paused) shape.yaw -= C(t/16) / 1e3 - .001
               shapes.filter(v=>v.name=='board')[0].shader.datasets[0].optionalUniforms.filter(v=>v.name=='refraction2')[0].theta = shape.yaw
               renderer.Draw(shape)
             break
@@ -1621,7 +1731,7 @@
               //shape.disableDepthTest = true
               renderer.Draw(shape)
               
-              if(showDropLocation && centers.length){
+              if(showDropLocation && centers.length && !paused){
                 var pc = centers[centers.length - 1]
                 var tyc = pc.oy
                 while(Test('down')) pc.oy -= 2
@@ -1750,7 +1860,7 @@
             break
             case 'sprite':
             
-              shape.roll += .0015
+              if(!paused) shape.roll += .0015
               shape.disableDepthTest = false
               shape.shader.datasets[0].optionalLighting[0].value = 2
               shape.z = 2
