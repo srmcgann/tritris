@@ -599,7 +599,7 @@
       var boardThetaInterval = Math.PI/3
       var boardTheta = 0
       
-      var iPc = 100
+      var iPc = 120
       var level = 1
 
       const SetTexture = (shapeName, url) => {
@@ -1370,6 +1370,7 @@
           score += toDel.length
           SetScore(score)
           if(toDel.length == 40){
+            SpawnQuickAnimation('4 ROWS!', '#0f8', '#0f8', 2, .1)
             toDel.map(v=> {
               SpawnSparks(v.x,v.y,v.z, .075, .01)
             })
