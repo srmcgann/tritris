@@ -3,10 +3,10 @@
   ✔ border / dashboard
   ✔ score
   ✔ speed increase / levels
-  * tetris / quad bonus
-  * pause / unpause
+  ✔ pause / unpause
+  ✔ death screen / reset funcion
   * fast level-intro animation with level number (@ respawn)
-  * death screen / reset funcion
+  * tetris / quad bonus
   * preview piece(s)
   * powerups / inconveniences (random?)
   * themes (textures / colors / monochrome)
@@ -75,7 +75,7 @@
         width: 100vw;
         height: 100vh;
         z-index: 10;
-        background: #000c;
+        background: #000a;
         display: none;
         overflow: hidden;
       }
@@ -83,15 +83,15 @@
         padding: 20px;
         text-align: center;
         color: #ff08;
-        width: 500px;
-        height: 250px;
+        width: 200px;
+        height: 200px;
         border-radius: 2px;
-        background: #f804;
+        background: #8406;
         position: absolute;
         left: 50%;
         top: 50%;
         transform: translate(-50%, -50%);
-        box-shadow: 0 0 100px 150px #f804;
+        box-shadow: 0 0 150px 150px #8406;
       }
       .button:focus{
         outline: none;
@@ -185,7 +185,7 @@
       <button
         id="pauseButton"
         class="button pauseButton"
-        onclick="window.TogglePause()"
+        onclick="window.TogglePause(true)"
       >
         pause [ESC]
       </button>
@@ -234,13 +234,21 @@
       
       var x, y, z, p, q, d
       var showDropLocation = true
-      var alive, deathAlpha, paused
+      var alive, deathAlpha, paused, manualPause
+      
+      var quickAnimations = []
+      const SpawnQuickAnimation = (text, strokeStyle='#000c', fillStyle='#fffc',
+                                   size=2, growRate=.0333) => {
+        quickAnimations.push({ text, size: size + 5,
+                               growRate, strokeStyle, fillStyle })
+      }
       
       var score, level, initLevel
       const Init = (reset = false) => {
         initLevel = 0
         alive = true
         paused = false
+        manualPause = false
         deathAlpha = 0
         if(reset){
           ReleasePiece(pieces[0])
@@ -252,6 +260,7 @@
           sampleCenters.forEach((v, i) => { toDel.push(i) })
           ReleaseSampleCenter(toDel)
           SpawnPiece(Rn() * 7 | 0)
+          SpawnQuickAnimation(` LEVEL ${level+1}`, '#0f88', '#0f88')
         }else{
           score = 0
           level = 1
@@ -635,7 +644,7 @@
             SetRefTexture(orefTexture, .5)
           break;
           case 1:
-            SetRefTexture('https://srmcgann.github.io/Coordinates/resources/rd2_po2.png', 1)
+            SetRefTexture('https://srmcgann.github.io/Coordinates/resources/rd2_po2.png', .25)
           break;
           case 2:
             SetRefTexture('https://skyboxes2.verymad.net/images/quickgrid.png', .5)
@@ -852,7 +861,12 @@
         console.log(e.keyCode)
         switch(e.keyCode){
           case 27:
-            window.TogglePause()
+            if(!alive && deathAlpha > .5){
+              Init(true)
+              keys[32] = false
+            }else{
+              window.TogglePause(true)
+            }
           break
         }
         keys[e.keyCode] = true
@@ -1369,7 +1383,10 @@
         var olev = level
         level = score / 100 | 0
         var env = level%10
-        if(olev != level) SetEnvironment(env)
+        if(olev != level) {
+          SpawnQuickAnimation(` LEVEL ${level+1}`, '#0f88', '#0f88')
+          SetEnvironment(env)
+        }
 
         el = document.querySelector('#levelContainer')
         el.innerHTML = initLevel + level + 1
@@ -1527,7 +1544,8 @@
             var insert = document.createElement('span')
             insert.id = 'insertHTML'
             insert.style.fontSize = '2em'
-            insert.innerHTML = '<br><br>paused<br><br>[ESC] toggle<br><br><br>'
+            insert.style.textShadow= '2px 2px 3px #000'
+            insert.innerHTML = '<br><br><font style="font-size:1.75em;">paused</font><br>[ESC] toggle<br><br><br>'
             el2.insertBefore(insert, closeButton)
           break
         }
@@ -1542,16 +1560,30 @@
         renderer.c.focus()
       }
       
+      
+      window.Pause = () => {
+        if(!paused) window.TogglePause()
+      }
+      
+      window.Unpause = () => {
+        if(paused && !manualPause) window.TogglePause()
+      }
+      
+      window.onblur = Pause
+      window.onfocus = Unpause
+      
       var tFrameCount
-      window.TogglePause = () => {
+      window.TogglePause = (setManual=false) => {
         paused = !paused
         var el = document.querySelector('#pauseButton')
         if(paused){
+          if(setManual) manualPause = true
           tFrameCount = renderer.frameCount
           el.style.backgroundColor = '#f80'
           el.innerHTML = 'unpause [ESC]'
           window.ShowModal('pause')
         }else{
+          manualPause = false
           window.CloseModal()
           renderer.frameCount = tFrameCount
           el.style.backgroundColor = '#286'
@@ -1635,7 +1667,7 @@
       
       
       SetScore(score)
-      var t, t_
+      var t, t_, ct_ = 0
       window.Draw = () => {
         if(paused){
           t_ = t
@@ -1643,6 +1675,7 @@
           t_ = renderer.frameCount / 60
         }
         t = t_
+        
         
         if(!paused &&
            alive &&
@@ -1888,6 +1921,24 @@
             break
           }
         })
+        
+        if(!paused){
+          quickAnimations = quickAnimations.filter(qa => qa.size < 2e4)
+          ctx.textAlign = 'center'
+          for(var i = quickAnimations.length; i --;){
+            var qa = quickAnimations[i]
+            ctx.fillStyle = qa.fillStyle
+            ctx.strokeStyle = qa.strokeStyle
+            ctx.globalAlpha = 1 / (1+(1+qa.size)**5/1e15)
+            qa.size *= (1+qa.growRate)
+            var fs
+            ctx.font = (fs = qa.size|0) + 'px Play'
+            ctx.lineWidth = 1+fs/120
+            ctx.fillText(qa.text, w/2, h/2+fs/3)
+            ctx.strokeText(qa.text, w/2, h/2+fs/3)
+          }
+          ctx.globalAlpha = 1
+        }
         
         if(!alive){
           ctx.globalAlpha = deathAlpha
