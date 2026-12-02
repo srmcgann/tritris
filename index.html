@@ -136,6 +136,31 @@
         transform: scale(2, 1) translate(calc(50% - 20px), 0);
         display: inline-block;
       }
+      #spinnerContainer{
+        color: #fff;
+        font-size: 100px;
+        width: 50vw;
+        height: calc(50vw / 1.8);
+        position: fixed;
+        left: 50vw;
+        top: 50vh;
+        transform: translate(-50%, -50%);
+        z-index: 10000;
+        border-radius: 50%;
+        border: 2px solid #000;
+        background: #000;
+        box-shadow: 0 0 50px 100px #000;
+        opacity: .75;
+      }
+      .spinnerVideo{
+        border: 2px solid #000;
+        object-fit: cover;
+        border-radius: 70px;
+        height: 100%;
+        width: 100%;
+        position: absolute;
+        
+      }
       .dataField{
         left: 50%;
         width: 250px;
@@ -159,6 +184,10 @@
         padding-right: 5px;
         color: #fff;
       }
+      .caption{
+        position: absolute;
+        z-index: 1;
+      }
     </style>
   </head>
   <body>
@@ -170,6 +199,16 @@
     </div>
     <div id="leftBar"></div>
     <div id="rightBar"></div>
+    <div id="spinnerContainer">
+      <video
+        muted="true"
+        loop="true"
+        autoplay="true"
+        class="spinnerVideo"
+        src="https://cantelope42.github.io/tempppp/spinner.mp4"
+      ></video>
+      <span class="caption">LOADING</span>
+    </div>
     <div class="modal">
       <div class="modalMain">
         <!-- <button class="button closeButton" id="closeButton">close</button> -->
@@ -191,6 +230,8 @@
       </button>
     </div>
     <script type="module">
+    
+    
       import * as Coordinates from
       "https://srmcgann.github.io/Coordinates/coordinates.min.js"
 
