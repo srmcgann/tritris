@@ -21,7 +21,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Play:wght@400;700&display=swap" rel="stylesheet">
     <style>
     body, html{
-        background: #000;
+        background: #224;
         margin: 0;
         min-height: 100vh;
         overflow: hidden;
@@ -150,9 +150,9 @@
         border: 2px solid #000;
         background: #000;
         box-shadow: 0 0 50px 100px #000;
-        opacity: .75;
+        opacity: 1;
       }
-      .spinnerVideo{
+      #spinnerVideo{
         border: 2px solid #000;
         object-fit: cover;
         border-radius: 70px;
@@ -184,8 +184,15 @@
         padding-right: 5px;
         color: #fff;
       }
-      .caption{
+      #caption{
         position: absolute;
+        text-align: center;
+        width: 100%;
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        text-shadow: 3px 3px 6px #000;
         z-index: 1;
       }
     </style>
@@ -204,10 +211,10 @@
         muted="true"
         loop="true"
         autoplay="true"
-        class="spinnerVideo"
+        id="spinnerVideo"
         src="https://cantelope42.github.io/tempppp/spinner.mp4"
       ></video>
-      <span class="caption">LOADING</span>
+      <div id="caption">LOADING</div>
     </div>
     <div class="modal">
       <div class="modalMain">
@@ -231,6 +238,9 @@
     </div>
     <script type="module">
     
+      var spinnerVid = document.querySelector('#spinnerVideo')
+      var spinnerContainer = document.querySelector('#spinnerContainer')
+      var spinnerCaption = document.querySelector('#caption')
     
       import * as Coordinates from
       "https://srmcgann.github.io/Coordinates/coordinates.min.js"
@@ -1583,12 +1593,17 @@
         el1.style.display = 'block'
         switch(mode){
           case 'pause':
+            /*
             var insert = document.createElement('span')
             insert.id = 'insertHTML'
             insert.style.fontSize = '2em'
             insert.style.textShadow= '2px 2px 3px #000'
             insert.innerHTML = '<br><br><font style="font-size:1.75em;">paused</font><br>[ESC] toggle<br><br><br>'
             el2.insertBefore(insert, closeButton)
+            */
+            spinnerVid.play()
+            caption.innerHTML = '<font style="font-size:1em;">paused</font><br>[ESC] toggle'
+            spinnerContainer.style.display = 'block'
           break
         }
       }
@@ -1596,10 +1611,17 @@
       window.CloseModal = () => {
         var el1 = document.querySelectorAll('.modal')[0]
         //var el2 = document.querySelectorAll('.modalMain')[0]
-        var el3 = document.querySelector('#insertHTML')
-        el3.remove()
+        //var el3 = document.querySelector('#insertHTML')
+        //el3.remove()
+        if(!spinnerVideo.paused){
+          spinnerVideo.pause()
+          caption.innerHTML = ''
+          spinnerContainer.style.display = 'none'
+        }
         el1.style.display = 'none'
         renderer.c.focus()
+
+
       }
       
       
@@ -1710,6 +1732,14 @@
       
       SetScore(score)
       var t, t_, ct_ = 0
+      
+      // hide loading spinner
+      if(!spinnerVideo.paused){
+        spinnerVideo.pause()
+        caption.innerHTML = ''
+        spinnerContainer.style.display = 'none'
+      }
+      
       window.Draw = () => {
         if(paused){
           t_ = t
