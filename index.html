@@ -5,8 +5,9 @@
   ✔ speed increase / levels
   ✔ pause / unpause
   ✔ death screen / reset funcion
-  * fast level-intro animation with level number (@ respawn)
-  * tetris / quad bonus
+  ✔ fast level-intro animation with level number (@ respawn)
+  ✔ tetris / quad bonus
+  * reset button
   * preview piece(s)
   * powerups / inconveniences (random?)
   * themes (textures / colors / monochrome)
@@ -21,7 +22,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Play:wght@400;700&display=swap" rel="stylesheet">
     <style>
     body, html{
-        background: #224;
+        background: #222;
         margin: 0;
         min-height: 100vh;
         overflow: hidden;
@@ -30,14 +31,14 @@
       #header{
         top: 0;
         padding-left: 20px!important;
-        border-top: 1px solid #f008;
+        border-top: 0px solid #f008;
         z-index: 100;
       }
       #footer{
         top: calc(100vh - 30px);
         padding-top: 4px!important;
         text-align: center;
-        border-bottom: 1px solid #f008;
+        border-bottom: 0px solid #f008;
         z-index: 90;
       }
       #header, #footer{
@@ -54,11 +55,11 @@
       }
       #leftBar{
         left: 0;
-        border-left: 1px solid #f008;
+        border-left: 0px solid #f008;
       }
       #rightBar{
         left: calc(100vw - 30px);
-        border-right: 1px solid #f008;
+        border-right: 0px solid #f008;
       }
       .closeButton{
         background: #411!important;
@@ -111,8 +112,8 @@
         border: 1px solid #fff5;
       }
       #leftBar, #rightBar{
-        border-top: 1px solid #f008;
-        border-bottom: 1px solid #f008;
+        border-top: 0px solid #f008;
+        border-bottom: 0px solid #f008;
         box-sizing: border-box;
         width: 30px;
         height: 100vh;
@@ -189,6 +190,7 @@
         text-align: center;
         width: 100%;
         position: absolute;
+        color: #888;
         top: 50%;
         left: 50%;
         transform: translate(-50%, -50%);
@@ -1421,7 +1423,7 @@
           score += toDel.length
           SetScore(score)
           if(toDel.length == 40){
-            SpawnQuickAnimation('4 ROWS!', '#0f8', '#0f8', 2, .1)
+            SpawnQuickAnimation('4 ROWS!', '#000', '#f80', 2, .055)
             toDel.map(v=> {
               SpawnSparks(v.x,v.y,v.z, .075, .01)
             })
@@ -1593,16 +1595,11 @@
         el1.style.display = 'block'
         switch(mode){
           case 'pause':
-            /*
-            var insert = document.createElement('span')
-            insert.id = 'insertHTML'
-            insert.style.fontSize = '2em'
-            insert.style.textShadow= '2px 2px 3px #000'
-            insert.innerHTML = '<br><br><font style="font-size:1.75em;">paused</font><br>[ESC] toggle<br><br><br>'
-            el2.insertBefore(insert, closeButton)
-            */
             spinnerVid.play()
-            caption.innerHTML = '<font style="font-size:1em;">paused</font><br>[ESC] toggle'
+            spinnerVid.style.opacity = .33
+            spinnerVid.defaultPlaybackRate = 
+              spinnerVid.playbackRate = .25
+            caption.innerHTML = 'paused<div style="font-size:.56em;line-height:.333em;"><br>[ESC] toggle</div>'
             spinnerContainer.style.display = 'block'
           break
         }
@@ -1994,14 +1991,17 @@
           }
         })
         
-        if(!paused){
+        if(paused){
+          spinnerVid.style.opacity = .5+C(renderer.frameCount/60*1.25)/3
+          spinnerVid.playbackRate = (.5+C(renderer.frameCount/60*1.25)/4) * 1.33
+        }else{
           quickAnimations = quickAnimations.filter(qa => qa.size < 2e4)
           ctx.textAlign = 'center'
           for(var i = quickAnimations.length; i --;){
             var qa = quickAnimations[i]
             ctx.fillStyle = qa.fillStyle
             ctx.strokeStyle = qa.strokeStyle
-            ctx.globalAlpha = 1 / (1+(1+qa.size)**5/1e15)
+            ctx.globalAlpha = 1 / (1+(1+qa.size)**5/1e12)
             qa.size *= (1+qa.growRate)
             var fs
             ctx.font = (fs = qa.size|0) + 'px Play'
